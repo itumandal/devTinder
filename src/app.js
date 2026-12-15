@@ -27,7 +27,35 @@ app.use("/", (req, res) => {
 //   res.send("Hello from the user route");
 // });
 
+//! exploring route handlers with regex patterns - /a{b}c  or /ab?c will match /ac and /abc but not /abbc or /abbbc, here 'b' is optional and can occur 0 or 1 times. Similarly, /ab+c will match /abc, /abbc, /abbbc but not /ac, here 'b' is mandatory and can occur 1 or more times.
+// app.get("/a{b}c", (req, res) => {
+//   res.send("Hello from the user route");
+// });
+
+//! exploring route handlers with regex patterns - /ab*cd will match It matches any URL beginning with /ab and having at least one character afterward, including:/abc,/abcd, /abbcd, /abbbcd, /abXYZcd, /ab/foo/cd
+// app.get("/ab*cd", (req, res) => {
+//   res.send("Hello from the Itu route");
+// });
+
+//! exploring route handlers with regex patterns - /a{bc}d will match It matches /ad , /abcd; The bc inside {} is optional, so it can occur zero or one time. It does not match: /abd , /abccd
+
+// ! we can also write regex patterns in the route handlers using regex literals. For example, /a will match /a, /ab, /abc, /abcd, /cab etc.
+
+// app.get("/a{bc}d", (req, res) => {
+//   res.send("Hello from the Itu route");
+// });
+
+//! we can also use dynamic route parameters in the route handlers. For example, /user/:id will match /user/1, /user/2, /user/abc etc. The value of the dynamic parameter can be accessed using req.params.id
+
+app.get("/user{}/:userId", (req, res) => {
+  const userId = req.params.userId;
+  console.log("check only params", req.params);
+  console.log(`Received request for user ID: ${userId}`);
+  res.send(`Hello from the user route for ID: ${userId}`);
+});
+
 //! This will match only GET requests to /user route
+/*
 app.get("/user", (req, res) => {
   res.send({
     firstName: "John",
@@ -48,6 +76,7 @@ app.delete("/user", (req, res) => {
     message: "User deleted successfully",
   });
 });
+*/
 
 app.listen(7777, () => {
   console.log("Server is running on port 7777");
