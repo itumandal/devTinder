@@ -3,7 +3,25 @@ const express = require("express");
 const app = express();
 
 // to handle incoming requests
-// use('route handlers',this arrow fn is known as req handlers )
+// use('route handlers',this arrow fn is known as route handlers )
+
+app.use(
+  "/user",
+  (req, res, next) => {
+    //! this arrow fn is known as route handler, it will be executed when the request is made to the /user route. The req object contains information about the incoming request and the res object is used to send a response back to the client.
+    console.log("Response 1");
+    //! this will pass the control to the next route handler, if we don't call next() here, the second route handler will not be executed. but we will get error coz we are sending response in the first route handler and we cannot send multiple responses for a single request. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
+    // next();
+    res.send("Hello from the user route 1");
+    next();
+  },
+  (req, res) => {
+    //! there can be multiple route handlers
+    //! we cannot send multiple responses for a single request endpoint, so if we send a response in the first route handler, the second route handler will not be executed. If we want to execute the second route handler, we need to call the next() function in the first route handler. even if we call next() in the first route handler, we cannot send a response in the second route handler because the response has already been sent in the first route handler. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
+    console.log("Response 2");
+    res.send("Hello from the user route 2");
+  },
+);
 
 /*
 //! this will match all the HTTP methods(GET,POST,PUT,DELETE) and all the routes that start with /test
@@ -47,12 +65,12 @@ app.use("/", (req, res) => {
 
 //! we can also use dynamic route parameters in the route handlers. For example, /user/:id will match /user/1, /user/2, /user/abc etc. The value of the dynamic parameter can be accessed using req.params.id
 
-app.get("/user{}/:userId", (req, res) => {
-  const userId = req.params.userId;
-  console.log("check only params", req.params);
-  console.log(`Received request for user ID: ${userId}`);
-  res.send(`Hello from the user route for ID: ${userId}`);
-});
+// app.get("/user{}/:userId", (req, res) => {
+//   const userId = req.params.userId;
+//   console.log("check only params", req.params);
+//   console.log(`Received request for user ID: ${userId}`);
+//   res.send(`Hello from the user route for ID: ${userId}`);
+// });
 
 //! This will match only GET requests to /user route
 /*
