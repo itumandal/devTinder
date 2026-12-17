@@ -2,26 +2,75 @@ const express = require("express");
 
 const app = express();
 
+const { adminAuth, userAuth } = require("./middlewares/auth");
+
 // to handle incoming requests
-// use('route handlers',this arrow fn is known as route handlers )
+// use('route',this arrow fn is known as route handlers/middleware)
 
 app.use(
   "/user",
   (req, res, next) => {
-    //! this arrow fn is known as route handler, it will be executed when the request is made to the /user route. The req object contains information about the incoming request and the res object is used to send a response back to the client.
+    //! this arrow fn is known as route handler/middleware, it will be executed when the request is made to the /user route. The req object contains information about the incoming request and the res object is used to send a response back to the client.
     console.log("Response 1");
     //! this will pass the control to the next route handler, if we don't call next() here, the second route handler will not be executed. but we will get error coz we are sending response in the first route handler and we cannot send multiple responses for a single request. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
     // next();
     res.send("Hello from the user route 1");
-    next();
+    next(); // only call next() if you want to execute the next route handler. If you don't call next(), the next route handler will not be executed.
   },
   (req, res) => {
-    //! there can be multiple route handlers
+    //! there can be multiple route handlers - route handlers chaining will only work if we call next() in the previous route handler. If we don't call next() in the previous route handler, the next route handler will not be executed.
     //! we cannot send multiple responses for a single request endpoint, so if we send a response in the first route handler, the second route handler will not be executed. If we want to execute the second route handler, we need to call the next() function in the first route handler. even if we call next() in the first route handler, we cannot send a response in the second route handler because the response has already been sent in the first route handler. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
     console.log("Response 2");
     res.send("Hello from the user route 2");
   },
 );
+
+//! there is one more way to define multiple route handlers.
+app.use("/profile", (req, res, next) => {
+  next();
+});
+
+app.use("/profile", (req, res, next) => {
+  res.send("Hello from the profile Itu's route");
+});
+
+/**
+ * app.all("/user") → /user/profile usually not matched - Normally matches the specified route pattern rather than acting as a prefix.
+ * app.use("/user") → /user/profile can be matched
+ */
+
+//! Handle auth middleware for all routes starting with /admin - app.use() will work for all HTTP methods(GET,POST,PUT,DELETE) and all the routes that start with /admin.
+
+/*
+app.use("/admin", (req, res, next) => {
+  console.log("Admin auth is getting checked...");
+  const token = "admin-token";
+  const isAdminAuthorized = token === "admin-token";
+  if (!isAdminAuthorized) {
+    res.status(401).send("Unauthorized request");
+  } else {
+    next();
+  }
+});
+*/
+
+app.use("/admin", adminAuth);
+
+app.get("/userProfile/login", (req, res) => {
+  res.send("User login successful");
+});
+
+app.use("/userProfile", userAuth, (req, res) => {
+  res.send("Hello from the user profile route");
+});
+
+app.use("/admin/getAllData", (req, res) => {
+  res.send("All Data Sent to the admin");
+});
+
+app.use("/admin/DeleteUser", (req, res) => {
+  res.send("User deleted successfully");
+});
 
 /*
 //! this will match all the HTTP methods(GET,POST,PUT,DELETE) and all the routes that start with /test
