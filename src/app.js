@@ -2,7 +2,35 @@ const express = require("express");
 
 const app = express();
 
+const { connectDB } = require("./config/database");
 const { adminAuth, userAuth } = require("./middlewares/auth");
+const User = require("./models/user");
+
+/**
+ * we are writing our api to connect with mongodb database and we are using mongoose to connect with mongodb database.
+ */
+
+//! This api is to handle singup page - we are using POST method to send data to the server.
+app.post("/signup", async (req, res) => {
+  // creating a new instance of the User model.
+  const userObj = {
+    firstName: "Itu",
+    lastName: "Kumari",
+    emailId: "itu.kumari@example.com",
+    password: "password123",
+    age: 30,
+    gender: "Female",
+  };
+
+  try {
+    const user = new User(userObj);
+    await user.save();
+    res.send("User signed up successfully");
+  } catch (error) {
+    console.error("Error saving the user:", error);
+    res.status(400).send("Error saving the user", error.message);
+  }
+});
 
 // to handle incoming requests
 // use('route',this arrow fn is known as route handlers/middleware)
@@ -74,6 +102,7 @@ app.use("/admin/DeleteUser", (req, res) => {
 
 //! Handle Error Middleware - Error handling middleware is defined after all the other route handlers and middleware. It takes four arguments: (err, req, res, next). The err argument is the error object that was thrown in the previous middleware or route handler. The req and res arguments are the same as in the other middleware and route handlers. The next argument is a function that can be called to pass control to the next error handling middleware. If we don't call next() in the error handling middleware, the request will be terminated and no further middleware or route handlers will be executed.
 //! remember that to define error - it goes (err, req, res, next) and not (req, res, next, err) - the order matters.
+//! proper way of handling error is try and catch block, but always keep "/" - wild route at last so it will handle error gracefully
 
 app.get("/getUserData", (req, res) => {
   // Simulating an error
@@ -166,8 +195,13 @@ app.delete("/user", (req, res) => {
   });
 });
 */
-
-app.listen(7777, () => {
-  console.log("Server is running on port 7777");
-});
-// console.log("starting app.js");
+connectDB()
+  .then(() => {
+    console.log("MongoDB connected successfully");
+    app.listen(7777, () => {
+      console.log("Server is running on port 7777");
+    });
+  })
+  .catch((err) => {
+    console.error("MongoDB connection error:", err);
+  });
