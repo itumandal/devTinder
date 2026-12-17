@@ -72,6 +72,28 @@ app.use("/admin/DeleteUser", (req, res) => {
   res.send("User deleted successfully");
 });
 
+//! Handle Error Middleware - Error handling middleware is defined after all the other route handlers and middleware. It takes four arguments: (err, req, res, next). The err argument is the error object that was thrown in the previous middleware or route handler. The req and res arguments are the same as in the other middleware and route handlers. The next argument is a function that can be called to pass control to the next error handling middleware. If we don't call next() in the error handling middleware, the request will be terminated and no further middleware or route handlers will be executed.
+//! remember that to define error - it goes (err, req, res, next) and not (req, res, next, err) - the order matters.
+
+app.get("/getUserData", (req, res) => {
+  // Simulating an error
+  try {
+    // handle some logic that might throw an error
+    throw new Error("Simulated error while fetching user data");
+  } catch (err) {
+    res.status(500).send("some error contact support");
+  }
+  // throw new Error("Simulated error while fetching user data");
+  // res.status(500).send("some error contact support");
+});
+
+app.use("/", (err, req, res, next) => {
+  if (err) {
+    console.error("Error occurred:", err.message);
+    res.status(500).send("Internal Server Error");
+  }
+});
+
 /*
 //! this will match all the HTTP methods(GET,POST,PUT,DELETE) and all the routes that start with /test
 app.use("/test", (req, res) => {
