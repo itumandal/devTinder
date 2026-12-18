@@ -7,23 +7,25 @@ const { adminAuth, userAuth } = require("./middlewares/auth");
 const User = require("./models/user");
 
 /**
- * we are writing our api to connect with mongodb database and we are using mongoose to connect with mongodb database.
+ * we are writing our api to connect with mongodb database and we are using mongoose lib to connect with mongodb database.
  */
+
+app.use(express.json()); //! this middleware is used to parse the incoming request body in JSON format. It will convert the JSON data into a JavaScript object and attach it to the req.body property.
 
 //! This api is to handle singup page - we are using POST method to send data to the server.
 app.post("/signup", async (req, res) => {
-  // creating a new instance of the User model.
-  const userObj = {
-    firstName: "Itu",
-    lastName: "Kumari",
-    emailId: "itu.kumari@example.com",
-    password: "password123",
-    age: 30,
-    gender: "Female",
-  };
-
+  //! creating a new instance of the User model.
+  // const userObj = {
+  //   firstName: "Itu",
+  //   lastName: "Kumari",
+  //   emailId: "itu.kumari@example.com",
+  //   password: "password123",
+  //   age: 30,
+  //   gender: "Female",
+  // };
   try {
-    const user = new User(userObj);
+    // const user = new User(userObj);
+    const user = new User(req.body);
     await user.save();
     res.send("User signed up successfully");
   } catch (error) {
