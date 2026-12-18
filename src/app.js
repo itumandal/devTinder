@@ -34,6 +34,31 @@ app.post("/signup", async (req, res) => {
   }
 });
 
+//! get user by emailId
+app.get("/users", async (req, res) => {
+  const userEmailId = req.body.emailId;
+  try {
+    const users = await User.find({ emailId: userEmailId });
+    // const users = await User.findOne({ emailId: userEmailId });
+    if (!users || users.length === 0) {
+      return res.status(404).send("No users found with the provided emailId");
+    }
+    res.send(users);
+  } catch (error) {
+    res.status(400).send("Something went wrong");
+  }
+});
+
+//! Feed api - get all users from db
+app.get("/feed", async (req, res) => {
+  try {
+    const users = await User.find({});
+    res.send(users);
+  } catch (error) {
+    res.status(400).send("Something went wrong");
+  }
+});
+
 // to handle incoming requests
 // use('route',this arrow fn is known as route handlers/middleware)
 
