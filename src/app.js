@@ -59,6 +59,35 @@ app.get("/feed", async (req, res) => {
   }
 });
 
+//! delete api
+app.delete("/users", async (req, res) => {
+  const userId = req.body.userId;
+  try {
+    const deletedUser = await User.findByIdAndDelete(userId);
+    if (!deletedUser) {
+      return res.status(404).send("User not found");
+    }
+    res.send("User deleted successfully");
+  } catch (error) {
+    res.status(400).send("Something went wrong");
+  }
+});
+
+//! Update a data of the users
+app.patch("/users", async (req, res) => {
+  const userId = req.body.userId;
+  const data = req.body;
+  try {
+    const updatedUser = await User.findByIdAndUpdate({ _id: userId }, data);
+    if (!updatedUser) {
+      return res.status(404).send("User not found");
+    }
+    res.send("User updated successfully");
+  } catch (error) {
+    res.status(400).send("Something went wrong");
+  }
+});
+
 // to handle incoming requests
 // use('route',this arrow fn is known as route handlers/middleware)
 
