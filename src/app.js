@@ -29,7 +29,7 @@ app.post("/signup", async (req, res) => {
     await user.save();
     res.send("User signed up successfully");
   } catch (error) {
-    console.error("Error saving the user:", error);
+    console.error("Error saving the user:", error.message);
     res.status(400).send("Error saving the user", error.message);
   }
 });
@@ -74,17 +74,19 @@ app.delete("/users", async (req, res) => {
 });
 
 //! Update a data of the users
-app.patch("/users", async (req, res) => {
+app.patch("/users", adminAuth, async (req, res) => {
   const userId = req.body.userId;
   const data = req.body;
   try {
-    const updatedUser = await User.findByIdAndUpdate({ _id: userId }, data);
+    const updatedUser = await User.findByIdAndUpdate({ _id: userId }, data, {
+      runValidators: true, // this will run the validators defined in the schema while updating the data
+    });
     if (!updatedUser) {
       return res.status(404).send("User not found");
     }
     res.send("User updated successfully");
   } catch (error) {
-    res.status(400).send("Something went wrong");
+    res.status(400).send("Something went wrong" + error.message);
   }
 });
 
