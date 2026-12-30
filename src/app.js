@@ -65,7 +65,9 @@ app.post("/login", async (req, res) => {
   try {
     const { emailId, password } = req.body;
     if (!validator.isEmail(emailId)) {
-      throw new Error("Email is not valid!");
+      // throw new Error("Email is not valid!");
+      /** Never ever expose the correct data to user, coz attacker will know which field is not valid, always write generic error message */
+      throw new Error("Invalid credentials!");
     }
     const user = await User.findOne({ emailId: emailId });
     if (!user) {
@@ -75,7 +77,8 @@ app.post("/login", async (req, res) => {
     if (isPasswordValid) {
       res.send("Login Successfull!!!!");
     } else {
-      throw new Error("Password is not correct...");
+      // throw new Error("Password is not correct...");
+      throw new Error("Invalid Password credentials!");
     }
   } catch (error) {
     res.status(400).send("Error : " + error.message);
