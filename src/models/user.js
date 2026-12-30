@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const validator = require("validator");
 
 const userSchema = new mongoose.Schema(
   {
@@ -11,10 +12,18 @@ const userSchema = new mongoose.Schema(
     },
     emailId: {
       type: String,
-      required: true,
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
+      validate: {
+        validator: (value) => validator.isEmail(value),
+        message: (props) => `${props.value} is not a valid email address`,
+      },
+      // match: [
+      //   /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+      //   "Please enter a valid email address",
+      // ],
     },
     password: {
       type: String,
@@ -43,6 +52,16 @@ const userSchema = new mongoose.Schema(
     },
     skills: {
       type: [String],
+      // validate(value) {
+      //   if (value.length <= 5) {
+      //     throw new Error("You can add a maximum of 5 skills");
+      //   }
+      // },
+
+      validate: {
+        validator: (value) => value.length <= 5,
+        message: "You can add a maximum of 5 skills",
+      },
     },
   },
   {

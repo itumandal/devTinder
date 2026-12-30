@@ -3,7 +3,7 @@ const express = require("express");
 const app = express();
 
 const { connectDB } = require("./config/database");
-const { adminAuth, userAuth } = require("./middlewares/auth");
+const { adminAuth, userAuth, allowUpdates } = require("./middlewares/auth");
 const User = require("./models/user");
 
 /**
@@ -29,8 +29,16 @@ app.post("/signup", async (req, res) => {
     await user.save();
     res.send("User signed up successfully");
   } catch (error) {
+    // 1. Validation failed (bad email format, missing field, etc.)
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
+    // 2. Duplicate email, from the `unique` index
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "Email already registered" });
+    }
     console.error("Error saving the user:", error.message);
-    res.status(400).send("Error saving the user", error.message);
+    res.status(400).send("Error saving the user -" + error.message);
   }
 });
 
@@ -74,10 +82,26 @@ app.delete("/users", async (req, res) => {
 });
 
 //! Update a data of the users
+/*
 app.patch("/users", adminAuth, async (req, res) => {
   const userId = req.body.userId;
   const data = req.body;
   try {
+    const ALLOWED_UPDATES = [
+      "userId",
+      "lastName",
+      "age",
+      "gender",
+      "photoUrl",
+      "about",
+      "skills",
+    ];
+    const isUpdateAllowed = Object.keys(data).every((k) =>
+      ALLOWED_UPDATES.includes(k),
+    );
+    if (!isUpdateAllowed) {
+      throw new Error("Update not allowed!!!");
+    }
     const updatedUser = await User.findByIdAndUpdate({ _id: userId }, data, {
       runValidators: true, // this will run the validators defined in the schema while updating the data
     });
@@ -86,9 +110,47 @@ app.patch("/users", adminAuth, async (req, res) => {
     }
     res.send("User updated successfully");
   } catch (error) {
-    res.status(400).send("Something went wrong" + error.message);
+    res.status(400).send("Something went wrong " + error.message);
   }
 });
+*/
+
+const USER_ALLOWED_UPDATES = [
+  "userId",
+  "lastName",
+  "age",
+  "gender",
+  "photoUrl",
+  "about",
+  "skills",
+];
+
+app.patch(
+  "/users/:userId",
+  adminAuth, // 1. is the caller an admin?
+  allowUpdates(USER_ALLOWED_UPDATES), // 2. are these fields allowed?
+  async (req, res) => {
+    // 3. do the update
+
+    const userId = req.params?.userId;
+    const data = req.body;
+
+    try {
+      const updatedUser = await User.findByIdAndUpdate(userId, data, {
+        new: true, // return the updated document
+        runValidators: true, // run schema validators on update
+      });
+
+      if (!updatedUser) {
+        return res.status(404).send("User not found");
+      }
+
+      res.send("User updated successfully");
+    } catch (error) {
+      res.status(400).send("Something went wrong: " + error.message);
+    }
+  },
+);
 
 // to handle incoming requests
 // use('route',this arrow fn is known as route handlers/middleware)

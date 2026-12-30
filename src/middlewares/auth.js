@@ -22,4 +22,23 @@ const userAuth = (req, res, next) => {
   }
 };
 
-module.exports = { adminAuth, userAuth };
+const allowUpdates = (allowedFields) => (req, res, next) => {
+  const updates = Object.keys(req.body);
+
+  if (updates.length === 0) {
+    return res.status(400).send("No fields provided to update");
+  }
+
+  const invalidFields = updates.filter((key) => !allowedFields.includes(key));
+
+  if (invalidFields.length > 0) {
+    return res.status(400).json({
+      message: "Update not allowed",
+      invalidFields,
+    });
+  }
+
+  next(); // all fields are allowed, so go to the next handler
+};
+
+module.exports = { adminAuth, userAuth, allowUpdates };
