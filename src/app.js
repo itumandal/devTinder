@@ -7,6 +7,7 @@ const { connectDB } = require("./config/database");
 const { adminAuth, userAuth, allowUpdates } = require("./middlewares/auth");
 const User = require("./models/user");
 const { validateSignUpData } = require("./utils/validation");
+const validator = require("validator");
 
 /**
  * we are writing our api to connect with mongodb database and we are using mongoose lib to connect with mongodb database.
@@ -56,6 +57,28 @@ app.post("/signup", async (req, res) => {
     }
     console.error("Error saving the user:", error.message);
     res.status(400).send("Error saving the user -" + error.message);
+  }
+});
+
+//! This api is for login page
+app.post("/login", async (req, res) => {
+  try {
+    const { emailId, password } = req.body;
+    if (!validator.isEmail(emailId)) {
+      throw new Error("Email is not valid!");
+    }
+    const user = await User.findOne({ emailId: emailId });
+    if (!user) {
+      throw new Error("EmailID is not present in DB!!!");
+    }
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (isPasswordValid) {
+      res.send("Login Successfull!!!!");
+    } else {
+      throw new Error("Password is not correct...");
+    }
+  } catch (error) {
+    res.status(400).send("Error : " + error.message);
   }
 });
 
