@@ -1,10 +1,12 @@
 const express = require("express");
+const bcrypt = require("bcrypt");
 
 const app = express();
 
 const { connectDB } = require("./config/database");
 const { adminAuth, userAuth, allowUpdates } = require("./middlewares/auth");
 const User = require("./models/user");
+const { validateSignUpData } = require("./utils/validation");
 
 /**
  * we are writing our api to connect with mongodb database and we are using mongoose lib to connect with mongodb database.
@@ -24,8 +26,23 @@ app.post("/signup", async (req, res) => {
   //   gender: "Female",
   // };
   try {
+    //! Step 1 - Validation of data
+    validateSignUpData(req);
+
+    //! step 2 - encrypt the pw - install bcrypt lib
+    const { firstName, lastName, emailId, password, gender } = req.body;
+    const passwordHash = await bcrypt.hash(password, 10);
+    console.log(passwordHash);
+
     // const user = new User(userObj);
-    const user = new User(req.body);
+    // const user = new User(req.body);
+    const user = new User({
+      firstName,
+      lastName,
+      emailId,
+      password: passwordHash,
+      gender,
+    });
     await user.save();
     res.send("User signed up successfully");
   } catch (error) {
