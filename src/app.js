@@ -8,6 +8,10 @@ const { adminAuth, userAuth, allowUpdates } = require("./middlewares/auth");
 const User = require("./models/user");
 const { validateSignUpData } = require("./utils/validation");
 const validator = require("validator");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+
+app.use(cookieParser()); //! this middleware is used to parse the cookies attached to the client request object. It will convert the cookie data into a JavaScript object and attach it to the req.cookies property.
 
 /**
  * we are writing our api to connect with mongodb database and we are using mongoose lib to connect with mongodb database.
@@ -33,7 +37,7 @@ app.post("/signup", async (req, res) => {
     //! step 2 - encrypt the pw - install bcrypt lib
     const { firstName, lastName, emailId, password, gender } = req.body;
     const passwordHash = await bcrypt.hash(password, 10);
-    console.log(passwordHash);
+    // console.log(passwordHash);
 
     // const user = new User(userObj);
     // const user = new User(req.body);
@@ -75,11 +79,39 @@ app.post("/login", async (req, res) => {
     }
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (isPasswordValid) {
+      //! create a jwt token
+      const token = await jwt.sign({ _id: user._id }, "secretkey");
+      // console.log("token", token);
+      //! add the token to cookie and send it to the client
+      res.cookie("token", token);
       res.send("Login Successfull!!!!");
     } else {
       // throw new Error("Password is not correct...");
       throw new Error("Invalid Password credentials!");
     }
+  } catch (error) {
+    res.status(400).send("Error : " + error.message);
+  }
+});
+
+//! This api is to get user profile
+app.get("/profile", async (req, res) => {
+  try {
+    const cookieToken = req.cookies;
+    const { token } = cookieToken;
+    if (!token) {
+      throw new Error("Token is not present in the cookie");
+    }
+    console.log("cookieToken", cookieToken);
+    //! validate the token using jwt.verify() method - it will throw an error if the token is invalid or expired
+    const decodeTokenData = await jwt.verify(token, "secretkey");
+    // console.log("decodeTokenData", decodeTokenData);
+    const { _id } = decodeTokenData;
+    const user = await User.findById(_id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    res.send(user);
   } catch (error) {
     res.status(400).send("Error : " + error.message);
   }
@@ -202,7 +234,7 @@ app.use(
   "/user",
   (req, res, next) => {
     //! this arrow fn is known as route handler/middleware, it will be executed when the request is made to the /user route. The req object contains information about the incoming request and the res object is used to send a response back to the client.
-    console.log("Response 1");
+    // console.log("Response 1");
     //! this will pass the control to the next route handler, if we don't call next() here, the second route handler will not be executed. but we will get error coz we are sending response in the first route handler and we cannot send multiple responses for a single request. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
     // next();
     res.send("Hello from the user route 1");
@@ -211,7 +243,7 @@ app.use(
   (req, res) => {
     //! there can be multiple route handlers - route handlers chaining will only work if we call next() in the previous route handler. If we don't call next() in the previous route handler, the next route handler will not be executed.
     //! we cannot send multiple responses for a single request endpoint, so if we send a response in the first route handler, the second route handler will not be executed. If we want to execute the second route handler, we need to call the next() function in the first route handler. even if we call next() in the first route handler, we cannot send a response in the second route handler because the response has already been sent in the first route handler. So, we need to remove the res.send() from the first route handler if we want to send a response in the second route handler.
-    console.log("Response 2");
+    // console.log("Response 2");
     res.send("Hello from the user route 2");
   },
 );
