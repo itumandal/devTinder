@@ -1,3 +1,6 @@
+const jwt = require("jsonwebtoken");
+const User = require("../models/user");
+
 const adminAuth = (req, res, next) => {
   console.log("Admin auth is getting checked...");
   // req.body.token
@@ -41,4 +44,26 @@ const allowUpdates = (allowedFields) => (req, res, next) => {
   next(); // all fields are allowed, so go to the next handler
 };
 
-module.exports = { adminAuth, userAuth, allowUpdates };
+const userLoginAuth = async (req, res, next) => {
+  try {
+    const { token } = req.cookies;
+    if (!token) {
+      throw new Error("Token is not present in the cookie");
+    }
+    //! validate the token using jwt.verify() method - it will throw an error if the token is invalid or expired
+    const decodeTokenData = await jwt.verify(token, "secretkey", {
+      expiresIn: "1h",
+    });
+    const { _id } = decodeTokenData;
+    const user = await User.findById(_id);
+    if (!user) {
+      throw new Error("User not found");
+    }
+    req.user = user; // attach the user object to the request for further use in the route handler
+    next(); // user is authenticated, proceed to the next middleware or route handler
+  } catch (error) {
+    res.status(400).send("Unauthorized request " + error.message);
+  }
+};
+
+module.exports = { adminAuth, userAuth, allowUpdates, userLoginAuth };

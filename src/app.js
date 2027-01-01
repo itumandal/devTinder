@@ -4,7 +4,12 @@ const bcrypt = require("bcrypt");
 const app = express();
 
 const { connectDB } = require("./config/database");
-const { adminAuth, userAuth, allowUpdates } = require("./middlewares/auth");
+const {
+  adminAuth,
+  userAuth,
+  allowUpdates,
+  userLoginAuth,
+} = require("./middlewares/auth");
 const User = require("./models/user");
 const { validateSignUpData } = require("./utils/validation");
 const validator = require("validator");
@@ -80,10 +85,25 @@ app.post("/login", async (req, res) => {
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (isPasswordValid) {
       //! create a jwt token
-      const token = await jwt.sign({ _id: user._id }, "secretkey");
+      const token = await jwt.sign({ _id: user._id }, "secretkey", {
+        expiresIn: "1h",
+      });
       // console.log("token", token);
       //! add the token to cookie and send it to the client
-      res.cookie("token", token);
+      //! In prod always use httpOnly: true, secure: true, sameSite: "strict" - this will prevent XSS and CSRF attacks. In dev we can use secure: false coz we are using http not https.
+      /*
+      res.cookie("token", token, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "strict",
+      });
+      */
+      res.cookie("token", token, {
+        expires: new Date(Date.now() + 8 * 3600000), // this will expire the cookie in 8 hours
+        httpOnly: true, // this will prevent the cookie from being accessed by client-side JavaScript
+        secure: false, // this will ensure that the cookie is sent only over HTTPS
+        sameSite: "strict", // this will prevent the cookie from being sent in cross-site requests
+      });
       res.send("Login Successfull!!!!");
     } else {
       // throw new Error("Password is not correct...");
@@ -95,23 +115,25 @@ app.post("/login", async (req, res) => {
 });
 
 //! This api is to get user profile
-app.get("/profile", async (req, res) => {
+app.get("/profile", userLoginAuth, async (req, res) => {
   try {
-    const cookieToken = req.cookies;
-    const { token } = cookieToken;
-    if (!token) {
-      throw new Error("Token is not present in the cookie");
-    }
-    console.log("cookieToken", cookieToken);
-    //! validate the token using jwt.verify() method - it will throw an error if the token is invalid or expired
-    const decodeTokenData = await jwt.verify(token, "secretkey");
-    // console.log("decodeTokenData", decodeTokenData);
-    const { _id } = decodeTokenData;
-    const user = await User.findById(_id);
-    if (!user) {
-      throw new Error("User not found");
-    }
+    const user = req.user; // user object is attached to the request in the userLoginAuth middleware
     res.send(user);
+  } catch (error) {
+    res.status(400).send("Error : " + error.message);
+  }
+});
+
+//! This api is to send connection request
+app.post("/sendConnectionRequest", userLoginAuth, async (req, res) => {
+  try {
+    const user = req.user;
+    res.send(
+      user.firstName +
+        " " +
+        user.lastName +
+        " - has sent the Connection request!!!",
+    );
   } catch (error) {
     res.status(400).send("Error : " + error.message);
   }
