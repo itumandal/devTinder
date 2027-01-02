@@ -52,7 +52,7 @@ const userLoginAuth = async (req, res, next) => {
     }
     //! validate the token using jwt.verify() method - it will throw an error if the token is invalid or expired
     const decodeTokenData = await jwt.verify(token, "secretkey", {
-      expiresIn: "1h",
+      expiresIn: "7d",
     });
     const { _id } = decodeTokenData;
     const user = await User.findById(_id);

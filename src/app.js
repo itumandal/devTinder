@@ -82,13 +82,15 @@ app.post("/login", async (req, res) => {
     if (!user) {
       throw new Error("EmailID is not present in DB!!!");
     }
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    // const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await user.validatePassword(password);
     if (isPasswordValid) {
       //! create a jwt token
-      const token = await jwt.sign({ _id: user._id }, "secretkey", {
-        expiresIn: "1h",
-      });
+      // const token = await jwt.sign({ _id: user._id }, "secretkey", {
+      //   expiresIn: "7d",
+      // });
       // console.log("token", token);
+      const token = await user.getJWTToken();
       //! add the token to cookie and send it to the client
       //! In prod always use httpOnly: true, secure: true, sameSite: "strict" - this will prevent XSS and CSRF attacks. In dev we can use secure: false coz we are using http not https.
       /*
@@ -99,7 +101,7 @@ app.post("/login", async (req, res) => {
       });
       */
       res.cookie("token", token, {
-        expires: new Date(Date.now() + 8 * 3600000), // this will expire the cookie in 8 hours
+        expires: new Date(Date.now() + 7 * 24 * 3600000), // this will expire the cookie in 7 days
         httpOnly: true, // this will prevent the cookie from being accessed by client-side JavaScript
         secure: false, // this will ensure that the cookie is sent only over HTTPS
         sameSite: "strict", // this will prevent the cookie from being sent in cross-site requests

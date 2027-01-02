@@ -1,5 +1,7 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema(
   {
@@ -78,5 +80,24 @@ const userSchema = new mongoose.Schema(
     timestamps: true, // Automatically adds createdAt and updatedAt fields
   },
 );
+
+userSchema.methods.getJWTToken = async function () {
+  // why arrow function is not used here because arrow functions do not bind their own `this` context, so `this` would not refer to the user instance. Instead, a regular function is used to ensure that `this` correctly refers to the user instance when generating the JWT token.
+  const user = this;
+  const token = await jwt.sign({ _id: user._id }, "secretkey", {
+    expiresIn: "7d",
+  });
+  return token;
+};
+
+userSchema.methods.validatePassword = async function (passwordInputByUser) {
+  const user = this;
+  const passwordHash = user.password;
+  const isPasswordValid = await bcrypt.compare(
+    passwordInputByUser,
+    passwordHash,
+  );
+  return isPasswordValid;
+};
 
 module.exports = mongoose.model("User", userSchema);
