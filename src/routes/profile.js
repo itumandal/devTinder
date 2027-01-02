@@ -3,6 +3,7 @@ const profileRouter = express.Router();
 const { userLoginAuth, allowUpdates } = require("../middlewares/auth");
 const bcrypt = require("bcrypt");
 const User = require("../models/user");
+const validator = require("validator");
 
 //! This api is to get user profile
 profileRouter.get("/profile/view", userLoginAuth, async (req, res) => {
@@ -56,6 +57,10 @@ profileRouter.patch(
       const user = await User.findOne({ emailId });
       if (!user) {
         return res.status(404).send("User not found");
+      }
+      //! check whether my pw from req.body is strong or not using validator.isStrongPassword() method
+      if (!validator.isStrongPassword(password)) {
+        throw new Error("Please enter a strong password!");
       }
       //! generate a new password and encrypt it and save it to the user object
       user.password = await bcrypt.hash(password, 10);
